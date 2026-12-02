@@ -11,8 +11,17 @@ import modelo.Ranking;
 import modelo.Socio;
 import servicio.GestorEntrenamientos;
 
+/**
+ * Clase principal del sistema del gimnasio: muestra el menú de consola (a-h)
+ * y conecta cada opción con los DAO y con el gestor de sesiones.
+ */
 public class Main {
 
+    /**
+     * Punto de entrada del programa; repite el menú hasta que se elige la opción h.
+     *
+     * @param args argumentos de línea de comandos (no se usan)
+     */
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         SocioDAO socioDAO = new SocioDAO();
@@ -21,13 +30,13 @@ public class Main {
 
         boolean continuar = true;
 
-        // agregamos un whilw para iniciar el bucle principal del menú en consola
+        // Bucle principal del menú en consola
         while (continuar) {
             imprimirMenu(gestor.getCantidadEnCola());
             System.out.print("Elige una opción (a-h): ");
             String entrada = sc.nextLine().trim().toLowerCase();
 
-            // luego, insertamos try -catch para que no se rompa el código al ingresar una opción y el programa siga funcionado, a excepción del inciso e
+            // try-catch para que el programa no se detenga ante errores inesperados
             try {
                 switch (entrada) {
                     case "a":
@@ -65,14 +74,15 @@ public class Main {
             }
         }
 
-        // Una vez terminado, cerraremos el Scanner al salir del programa
+        // Al terminar, se cierra el Scanner
         sc.close();
     }
 
-    
-     /*Mostramos en la consola todas las opciones disponibles del menú principal */ 
-     
-     
+    /**
+     * Muestra en la consola todas las opciones del menú principal.
+     *
+     * @param sesionesEnCola cantidad de sesiones que esperan en la cola
+     */
     private static void imprimirMenu(int sesionesEnCola) {
         System.out.println("\n================ MENÚ GIMNASIO ================");
         System.out.println("a. Registrar socio");
@@ -86,7 +96,13 @@ public class Main {
         System.out.println("===============================================");
     }
 
-    /*  La opción a: solicita nombre y nivel, valida longitud y formato, y despues guarda en Mysql */
+    /**
+     * Opción a: solicita nombre y nivel, valida longitud y formato, y después
+     * guarda el socio en MySQL.
+     *
+     * @param sc       lector de la consola
+     * @param socioDAO DAO que guarda socios en la base de datos
+     */
     private static void registrarSocioMenu(Scanner sc, SocioDAO socioDAO) {
         // Paso 1: lee y valida que el nombre no esté vacío ni supere la longitud de la columna
         System.out.print("Nombre del socio: ");
@@ -110,7 +126,7 @@ public class Main {
             nivel = nivel.substring(0, 1).toUpperCase() + nivel.substring(1).toLowerCase();
         }
 
-        // Paso 3: crea el socio con el puntaje inicial "0" y lo registrar vía SocioDAO
+        // Paso 3: crea el socio con puntaje inicial 0 y lo registra mediante SocioDAO
         Socio nuevoSocio = new Socio(nombre, nivel);
         if (socioDAO.registrarSocio(nuevoSocio)) {
             System.out.println("Socio registrado con éxito en MySQL.");
@@ -119,8 +135,12 @@ public class Main {
         }
     }
 
-    /**Opción b: carga todos los socios en un arreglo tradicional ({@code Socio[]})
-     * y después los imprime sin orden específico */
+    /**
+     * Opción b: carga todos los socios en un arreglo tradicional ({@code Socio[]})
+     * y después los imprime sin un orden específico.
+     *
+     * @param consultaDAO DAO que consulta los socios de la base de datos
+     */
     private static void mostrarSociosEnArregloMenu(SocioConsultaDAO consultaDAO) {
         // Paso 1: obtiene los socios en un arreglo
         Socio[] socios = consultaDAO.obtenerArregloSocios();
@@ -140,7 +160,12 @@ public class Main {
         }
     }
 
-    /*Opción c: busca socios por ID numérico o nombre */
+    /**
+     * Opción c: busca socios por ID numérico o por nombre.
+     *
+     * @param sc       lector de la consola
+     * @param socioDAO DAO que busca socios en la base de datos
+     */
     private static void buscarSocioMenu(Scanner sc, SocioDAO socioDAO) {
         // Paso 1: validar que el criterio de búsqueda no esté vacío
         System.out.print("Ingrese ID o Nombre a buscar: ");
@@ -150,7 +175,7 @@ public class Main {
             return;
         }
 
-        // Paso 2: ejecuta la búsqueda y mostramos resultados si existen
+        // Paso 2: ejecuta la búsqueda y muestra los resultados si existen
         List<Socio> resultados = socioDAO.buscarSocio(criterio);
         if (resultados.isEmpty()) {
             System.out.println("No se encontraron resultados.");
@@ -165,7 +190,12 @@ public class Main {
         }
     }
 
-    /*Opción d: solicita el ID del socio y luego muestra las  últimas 5 sesiones usando una pila  */
+    /**
+     * Opción d: solicita el ID del socio y muestra sus últimas 5 sesiones usando una pila.
+     *
+     * @param sc     lector de la consola
+     * @param gestor gestor que administra la cola y el historial de sesiones
+     */
     private static void mostrarHistorialMenu(Scanner sc, GestorEntrenamientos gestor) {
         int idSocio = leerEnteroPositivo(sc, "Ingrese el ID del socio: ");
         if (idSocio == -1) {
@@ -174,8 +204,13 @@ public class Main {
         gestor.mostrarUltimasSesiones(idSocio);
     }
 
-    /*Opción e: pide los datos de la sesión, valida números positivos y fecha,luego
-     *envía la sesión a la cola de espera */
+    /**
+     * Opción e: pide los datos de la sesión, valida números positivos y fecha,
+     * y luego envía la sesión a la cola de espera.
+     *
+     * @param sc     lector de la consola
+     * @param gestor gestor que administra la cola de sesiones
+     */
     private static void crearSesionEnColaMenu(Scanner sc, GestorEntrenamientos gestor) {
         // Paso 1: lee y valida ID del socio, ID del entrenador y calorías (> 0)
         int idSocio = leerEnteroPositivo(sc, "ID del socio que entrena: ");
@@ -193,7 +228,7 @@ public class Main {
             return;
         }
 
-        // Paso 2: lee y valida fecha en formato AAAA-MM-DD
+        // Paso 2: lee y valida la fecha en formato AAAA-MM-DD
         LocalDate fecha = leerFechaValida(sc, "Fecha de la sesión (AAAA-MM-DD, ej. 2026-11-29): ");
         if (fecha == null) {
             return;
@@ -203,14 +238,24 @@ public class Main {
         gestor.encolarSesion(idSocio, idEntrenador, calorias, fecha);
     }
 
-    /**Opción f: obtiene los socios actuales y muestra el ranking ordenado de mayor a menor puntaje */
+    /**
+     * Opción f: obtiene los socios actuales y muestra el ranking ordenado
+     * de mayor a menor puntaje.
+     *
+     * @param consultaDAO DAO que consulta los socios de la base de datos
+     */
     private static void consultarRankingMenu(SocioConsultaDAO consultaDAO) {
         List<Socio> socios = consultaDAO.listarSocios();
         Ranking.mostrar(Arrays.asList(socios.toArray(new Socio[0])));
     }
 
     /**
-     * Solicita un número entero y valida que sea un formato numérico válido y mayor que 0 */
+     * Solicita un número entero y valida que tenga formato numérico y sea mayor que 0.
+     *
+     * @param sc      lector de la consola
+     * @param mensaje texto que se muestra al pedir el dato
+     * @return el número ingresado, o -1 si el dato no es válido
+     */
     private static int leerEnteroPositivo(Scanner sc, String mensaje) {
         System.out.print(mensaje);
         String texto = sc.nextLine().trim();
@@ -229,12 +274,17 @@ public class Main {
     }
 
     /**
-     * Solicita una fecha en formato AAAA-MM-DD y valida que exista en el calendario */
+     * Solicita una fecha en formato AAAA-MM-DD y valida que exista en el calendario.
+     *
+     * @param sc      lector de la consola
+     * @param mensaje texto que se muestra al pedir el dato
+     * @return la fecha ingresada, o null si es inválida
+     */
     private static LocalDate leerFechaValida(Scanner sc, String mensaje) {
         System.out.print(mensaje);
         String texto = sc.nextLine().trim();
         try {
-            // LocalDate.parse valida automáticamente días reales por mes y años bisiestos
+            // LocalDate.parse valida días reales por mes y años bisiestos
             return LocalDate.parse(texto);
         } catch (DateTimeParseException e) {
             System.out.println("Error: fecha inválida o formato incorrecto. Usa AAAA-MM-DD (ej. 2026-11-29).");
