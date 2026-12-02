@@ -11,21 +11,25 @@ import java.util.Stack;
 import modelo.SesionEntrenamiento;
 import modelo.Socio;
 
+/**
+ * Administra la cola de sesiones en espera (FIFO) y el historial por socio (pila),
+ * y coordina a los DAO para guardar sesiones y actualizar puntajes.
+ */
 public class GestorEntrenamientos {
 
-    /** Cola FIFO: las sesiones entran al final y salen en el orden en el que fueron entrando*/
+    /** Cola FIFO: las sesiones entran al final y salen en el orden en el que fueron entrando. */
     private final Queue<SesionEntrenamiento> colaSesiones;
 
-    /** DAO es el encargado de guardar sesiones en MySQL y obtener las últimas de un socio */
+    /** DAO encargado de guardar sesiones en MySQL y obtener las últimas de un socio. */
     private final SesionDAO sesionDAO;
 
-    /** DAO tambien es el encargadp de listar socios y sumar puntos/calorías en la base de datos */
+    /** DAO encargado de listar socios y sumar puntos/calorías en la base de datos. */
     private final SocioConsultaDAO socioConsultaDAO;
 
-    /** DAO luego se encarga de buscar socios por ID o nombre*/
+    /** DAO encargado de buscar socios por ID o nombre. */
     private final SocioDAO socioDAO;
 
-    /**Creamos una nueva instancia para iniciar la cola vacía y los DAOs */
+    /** Crea el gestor con la cola vacía y sus DAO. */
     public GestorEntrenamientos() {
         // LinkedList implementa Queue de forma sencilla para operaciones FIFO (offer / poll)
         this.colaSesiones = new LinkedList<>();
@@ -34,14 +38,19 @@ public class GestorEntrenamientos {
         this.socioDAO = new SocioDAO();
     }
 
-    /* Busca un socio específico verificando que su ID coincida exactamente */
+    /**
+     * Busca un socio específico verificando que su ID coincida exactamente.
+     *
+     * @param idSocio ID del socio a buscar
+     * @return el socio encontrado, o null si no existe
+     */
     public Socio buscarSocioPorId(int idSocio) {
         // Paso 1: rechazar IDs no positivos antes de consultar la base de datos
         if (idSocio <= 0) {
             return null;
         }
 
-        // Paso 2: busca coincidencias usando SocioDAO y filtrar por ID exacto
+        // Paso 2: busca coincidencias usando SocioDAO y filtra por ID exacto
         List<Socio> encontrados = socioDAO.buscarSocio(String.valueOf(idSocio));
         for (Socio s : encontrados) {
             if (s.getIdSocio() == idSocio) {
@@ -51,12 +60,14 @@ public class GestorEntrenamientos {
         return null;
     }
 
-    /*Opción e: valida los datos de la sesión y las agrega a la cola en espera
+    /**
+     * Opción e: valida los datos de la sesión y la agrega a la cola en espera.
      *
      * @param idSocio      ID del socio que realizará la sesión
      * @param idEntrenador ID del socio que actúa como entrenador
      * @param calorias     calorías o puntos a otorgar (mayor que 0)
      * @param fecha        fecha válida de la sesión
+     * @return true si la sesión se agregó a la cola, false si algún dato no es válido
      */
     public boolean encolarSesion(int idSocio, int idEntrenador, int calorias, LocalDate fecha) {
         // Paso 1: valida que las calorías/puntos sean positivos y la fecha exista
@@ -71,7 +82,7 @@ public class GestorEntrenamientos {
 
         // Paso 2: evita que el socio y el entrenador sean la misma persona
         if (idSocio == idEntrenador) {
-            System.out.println("Error: el socio y el entrenador/compañero deben ser distintos");
+            System.out.println("Error: el socio y el entrenador/compañero deben ser distintos.");
             return false;
         }
 
@@ -95,7 +106,13 @@ public class GestorEntrenamientos {
         return true;
     }
 
-    /* Opción g: saca la siguiente sesión de la cola */
+    /**
+     * Opción g: saca la siguiente sesión de la cola, la guarda en MySQL
+     * y suma los puntos al socio.
+     *
+     * @return true si la sesión se procesó por completo, false si no había
+     *         sesiones o hubo un error al guardar
+     */
     public boolean ejecutarSiguienteSesion() {
         // Paso 1: verifica si hay sesiones esperando turno en la cola
         if (colaSesiones.isEmpty()) {
@@ -122,8 +139,11 @@ public class GestorEntrenamientos {
             return false;
         }
 
-        // Paso 5: sincroniza el puntaje en el objeto Socio en memoria y muestra una confirmación
-        int nuevoPuntaje = siguiente.getSocio().getPuntajeAcumulado() + calorias;
+        // Paso 5: vuelve a leer al socio de la base para mostrar su puntaje real
+        Socio actualizado = buscarSocioPorId(idSocio);
+        int nuevoPuntaje = (actualizado != null)
+                ? actualizado.getPuntajeAcumulado()
+                : siguiente.getSocio().getPuntajeAcumulado() + calorias;
         siguiente.getSocio().setPuntajeAcumulado(nuevoPuntaje);
 
         System.out.println("Sesión ejecutada con éxito:");
@@ -133,7 +153,12 @@ public class GestorEntrenamientos {
         return true;
     }
 
-    /*Opción d: recupera las últimas 5 sesiones de un socio en una pila */
+    /**
+     * Opción d: recupera las últimas 5 sesiones de un socio en una pila
+     * y las muestra de la más reciente a la más antigua.
+     *
+     * @param idSocio ID del socio cuyo historial se quiere ver
+     */
     public void mostrarUltimasSesiones(int idSocio) {
         // Paso 1: verifica que el socio exista
         Socio socio = buscarSocioPorId(idSocio);
@@ -160,7 +185,11 @@ public class GestorEntrenamientos {
         }
     }
 
-    /** Consulta cuántas sesiones permanecen en espera dentro de la cola*/
+    /**
+     * Consulta cuántas sesiones permanecen en espera dentro de la cola.
+     *
+     * @return número de sesiones en la cola
+     */
     public int getCantidadEnCola() {
         return colaSesiones.size();
     }
